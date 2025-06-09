@@ -1,0 +1,251 @@
+import { create } from "zustand"
+import { persist } from "zustand/middleware"
+import {
+  authenticateUser,
+  getTasks,
+  getUsers,
+  seedDatabase,
+  deleteUser as apiDeleteUser,
+  updateUserRole as apiUpdateUserRole,
+  type ApiTask,
+  type ApiUser,
+} from "./api-client"
+
+interface TaskStore {
+  tasks: ApiTask[]
+  user: ApiUser | null
+  teamMembers: ApiUser[]
+  allUsers: ApiUser[]
+  isLoading: boolean
+  error: string | null
+  isAuthenticated: boolean
+  isAdmin: boolean
+
+  authenticateWithName: (firstName: string, lastName: string) => Promise<void>
+  fetchData: (userId: number) => Promise<void>
+  addTask: (task: ApiTask) => void
+  updateTaskStatus: (taskId: number, status: string) => void
+  updateTask: (taskId: number, updates: Partial<ApiTask>) => void
+  deleteTask: (taskId: number) => void
+  deleteUser: (userId: number) => void
+  updateUserRole: (userId: number, role: string) => void
+  logout: () => void
+  initializeFromStorage: () => Promise<void>
+  forceRefreshData: () => Promise<void>
+  clearAllData: () => void
+}
+
+// Имя и фамилия главного администратора
+const ADMIN_NAME = "Behzod Ortiqov"
+
+export const useTaskStore = create<TaskStore>()(
+  persist(
+    (set, get) => ({
+      tasks: [],
+      user: null,
+      teamMembers: [],
+      allUsers: [],
+      isLoading: false,
+      error: null,
+      isAuthenticated: false,
+      isAdmin: false,
+
+      initializeFromStorage: async () => {
+        const state = get()
+        if (state.user && state.isAuthenticated) {
+          try {
+            await get().fetchData(state.user.id)
+          } catch (error) {
+            console.error("Failed to fetch data on initialization:", error)
+          }
+        }
+      },
+
+      authenticateWithName: async (firstName: string, lastName: string) => {
+        set({ isLoading: true, error: null })
+        try {
+          // Создаем уникальный telegram_id на основе имени и фамилии
+          const fullName = `${firstName} ${lastName}`
+          const telegramId = `user_${firstName.toLowerCase()}_${lastName.toLowerCase()}_${Date.now()}`
+          const username = fullName
+
+          // Проверяем, является ли пользователь главным администратором
+          const isMainAdmin = fullName === ADMIN_NAME
+
+          const telegramData = {
+            telegram_id: telegramId,
+            username: username,
+            first_name: firstName,
+            last_name: lastName,
+            role: isMainAdmin ? "admin" : "participant",
+          }
+
+          // Пытаемся аутентифицировать пользователя
+          const authenticatedUser = await authenticateUser(telegramData)
+
+          // Пытаемся заполнить базу данных тестовыми данными (только если база пустая)
+          try {
+            await seedDatabase()
+          } catch (seedError) {
+            console.log("Database already seeded or seeding failed:", seedError)
+          }
+
+          // Загружаем данные
+          await get().fetchData(authenticatedUser.id)
+
+          set({
+            user: authenticatedUser,
+            isAuthenticated: true,
+            isAdmin: authenticatedUser.role === "admin",
+            isLoading: false,
+          })
+        } catch (error) {
+          console.error("Authentication error:", error)
+          set({
+            error: "Ошибка авторизации",
+            isLoading: false,
+          })
+          throw error
+        }
+      },
+
+      fetchData: async (userId: number) => {
+        set({ isLoading: true, error: null })
+        try {
+          // Загружаем данные параллельно
+          const [tasksData, usersData] = await Promise.all([getTasks(), getUsers()])
+
+          // Фильтруем уникальных пользователей
+          const uniqueUsers = usersData.filter(
+            (user, index, self) => index === self.findIndex((u) => u.username === user.username),
+          )
+
+          set({
+            tasks: tasksData,
+            teamMembers: uniqueUsers.filter((user) => user.id !== userId),
+            allUsers: uniqueUsers,
+            isLoading: false,
+          })
+        } catch (error) {
+          console.error("Error fetching data:", error)
+          set({ error: "Не удалось загрузить данные", isLoading: false })
+        }
+      },
+
+      addTask: (task) =>
+        set((state) => ({
+          tasks: [task, ...state.tasks],
+        })),
+
+      updateTaskStatus: (taskId, status) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId ? { ...task, status, updated_at: new Date().toISOString() } : task,
+          ),
+        })),
+
+      updateTask: (taskId, updates) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId ? { ...task, ...updates, updated_at: new Date().toISOString() } : task,
+          ),
+        })),
+
+      deleteTask: (taskId) =>
+        set((state) => ({
+          tasks: state.tasks.filter((task) => task.id !== taskId),
+        })),
+
+      deleteUser: async (userId) => {
+        try {
+          await apiDeleteUser(userId)
+          set((state) => ({
+            allUsers: state.allUsers.filter((user) => user.id !== userId),
+            teamMembers: state.teamMembers.filter((user) => user.id !== userId),
+            tasks: state.tasks.filter((task) => task.assignee_id !== userId && task.creator_id !== userId),
+          }))
+        } catch (error) {
+          console.error("Failed to delete user:", error)
+          throw error
+        }
+      },
+
+      updateUserRole: async (userId, role) => {
+        try {
+          await apiUpdateUserRole(userId, role)
+          set((state) => ({
+            allUsers: state.allUsers.map((user) => (user.id === userId ? { ...user, role } : user)),
+            teamMembers: state.teamMembers.map((user) => (user.id === userId ? { ...user, role } : user)),
+          }))
+        } catch (error) {
+          console.error("Failed to update user role:", error)
+          throw error
+        }
+      },
+
+      logout: () => {
+        get().clearAllData()
+      },
+
+      clearAllData: () => {
+        // Полная очистка localStorage
+        if (typeof window !== "undefined") {
+          localStorage.clear()
+        }
+
+        set({
+          user: null,
+          tasks: [],
+          teamMembers: [],
+          allUsers: [],
+          isAuthenticated: false,
+          isAdmin: false,
+          error: null,
+        })
+      },
+
+      forceRefreshData: async () => {
+        const state = get()
+        if (state.user) {
+          set({ isLoading: true })
+          try {
+            const [tasksData, usersData] = await Promise.all([getTasks(), getUsers()])
+
+            // Фильтруем уникальных пользователей
+            const uniqueUsers = usersData.filter(
+              (user, index, self) => index === self.findIndex((u) => u.username === user.username),
+            )
+
+            set({
+              tasks: tasksData,
+              teamMembers: uniqueUsers.filter((user) => user.id !== state.user!.id),
+              allUsers: uniqueUsers,
+              isLoading: false,
+            })
+          } catch (error) {
+            console.error("Error refreshing data:", error)
+            set({ error: "Не удалось обновить данные", isLoading: false })
+          }
+        }
+      },
+    }),
+    {
+      name: "sprint-tracker-storage",
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+        isAdmin: state.isAdmin,
+      }),
+    },
+  ),
+)
+
+// Слушаем событие полного сброса из других вкладок
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === "complete-reset-trigger") {
+      localStorage.clear()
+      window.location.href = "/"
+    }
+  })
+}

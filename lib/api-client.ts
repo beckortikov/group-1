@@ -1,0 +1,224 @@
+"use client"
+
+const API_BASE = "/api"
+
+export interface ApiTask {
+  id: number
+  title: string
+  description: string
+  assignee_id: number
+  creator_id: number
+  sprint_id?: number | null
+  status: string
+  priority: string
+  deadline: string
+  created_at: string
+  updated_at: string
+  assignee_name?: string
+  creator_name?: string
+}
+
+export interface ApiUser {
+  id: number
+  telegram_id: string
+  username: string
+  role: string
+  created_at: string
+}
+
+// Auth API
+export async function authenticateUser(telegramData: any): Promise<ApiUser> {
+  try {
+    const response = await fetch(`${API_BASE}/auth/telegram`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(telegramData),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || "Authentication failed")
+    }
+
+    const data = await response.json()
+    return data.user
+  } catch (error) {
+    console.error("Authentication error:", error)
+    throw error
+  }
+}
+
+// Полный сброс всех данных
+export async function resetAllAuthData(): Promise<void> {
+  try {
+    console.log("Starting complete system reset...")
+
+    const response = await fetch(`${API_BASE}/auth/reset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    })
+
+    console.log("Reset API response status:", response.status)
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      console.error("Reset API error:", errorData)
+      throw new Error(errorData.error || errorData.details || "Failed to reset all data")
+    }
+
+    const data = await response.json()
+    console.log("Reset API success:", data)
+
+    // Полная очистка localStorage во всех вкладках
+    if (typeof window !== "undefined") {
+      console.log("Clearing all localStorage data...")
+
+      // Очищаем наш ключ
+      localStorage.removeItem("sprint-tracker-storage")
+
+      // Очищаем все возможные ключи
+      const keysToRemove = []
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (key && (key.includes("sprint") || key.includes("task") || key.includes("auth"))) {
+          keysToRemove.push(key)
+        }
+      }
+
+      keysToRemove.forEach((key) => localStorage.removeItem(key))
+
+      // Отправляем сигнал другим вкладкам
+      localStorage.setItem("complete-reset-trigger", Date.now().toString())
+      setTimeout(() => {
+        localStorage.removeItem("complete-reset-trigger")
+      }, 1000)
+    }
+
+    console.log("Complete system reset completed successfully")
+  } catch (error) {
+    console.error("Complete reset error:", error)
+    throw error
+  }
+}
+
+// Tasks API
+export async function getTasks(userId?: number): Promise<ApiTask[]> {
+  try {
+    const params = new URLSearchParams()
+    if (userId) params.append("userId", userId.toString())
+
+    const response = await fetch(`${API_BASE}/tasks?${params}`)
+    if (!response.ok) {
+      if (response.status === 404) return []
+      throw new Error("Failed to fetch tasks")
+    }
+
+    const data = await response.json()
+    return data.tasks || []
+  } catch (error) {
+    console.error("Error fetching tasks:", error)
+    return []
+  }
+}
+
+export async function createTask(task: Partial<ApiTask>): Promise<ApiTask> {
+  try {
+    console.log("Creating task with data:", task)
+
+    const response = await fetch(`${API_BASE}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(task),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      console.error("Create task error response:", errorData)
+      throw new Error(errorData.error || "Failed to create task")
+    }
+
+    const data = await response.json()
+    console.log("Task created successfully:", data)
+    return data.task
+  } catch (error) {
+    console.error("Create task error:", error)
+    throw error
+  }
+}
+
+export async function updateTask(taskId: number, updates: Partial<ApiTask>): Promise<ApiTask> {
+  const response = await fetch(`${API_BASE}/tasks/${taskId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(updates),
+  })
+
+  if (!response.ok) throw new Error("Failed to update task")
+  const data = await response.json()
+  return data.task
+}
+
+export async function deleteTask(taskId: number): Promise<void> {
+  const response = await fetch(`${API_BASE}/tasks/${taskId}`, {
+    method: "DELETE",
+  })
+
+  if (!response.ok) throw new Error("Failed to delete task")
+}
+
+// Users API
+export async function getUsers(): Promise<ApiUser[]> {
+  try {
+    const response = await fetch(`${API_BASE}/users`)
+    if (!response.ok) {
+      if (response.status === 404) return []
+      throw new Error("Failed to fetch users")
+    }
+
+    const data = await response.json()
+    return data.users || []
+  } catch (error) {
+    console.error("Error fetching users:", error)
+    return []
+  }
+}
+
+export async function deleteUser(userId: number): Promise<void> {
+  const response = await fetch(`${API_BASE}/users/${userId}`, {
+    method: "DELETE",
+  })
+
+  if (!response.ok) throw new Error("Failed to delete user")
+}
+
+export async function updateUserRole(userId: number, role: string): Promise<ApiUser> {
+  const response = await fetch(`${API_BASE}/users/${userId}/role`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role }),
+  })
+
+  if (!response.ok) throw new Error("Failed to update user role")
+  const data = await response.json()
+  return data.user
+}
+
+// Seed database
+export async function seedDatabase(): Promise<void> {
+  try {
+    const response = await fetch(`${API_BASE}/seed`, {
+      method: "POST",
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || "Failed to seed database")
+    }
+
+    const data = await response.json()
+    console.log("Seed result:", data.message)
+  } catch (error) {
+    console.error("Seed database error:", error)
+    throw error
+  }
+}
