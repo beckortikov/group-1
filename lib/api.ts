@@ -9,7 +9,6 @@ export interface ApiTask {
   sprint_id: number
   status: string
   priority: string
-  category: string
   deadline: string
   created_at: string
   updated_at: string

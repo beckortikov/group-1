@@ -17,13 +17,12 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
     // Обновляем задачу
     const result = await sql`
-      UPDATE tasks 
-      SET 
+      UPDATE tasks
+      SET
         title = COALESCE(${updates.title}, title),
         description = COALESCE(${updates.description}, description),
         status = COALESCE(${updates.status}, status),
         priority = COALESCE(${updates.priority}, priority),
-        category = COALESCE(${updates.category}, category),
         deadline = COALESCE(${updates.deadline}, deadline),
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ${taskId}

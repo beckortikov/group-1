@@ -11,7 +11,7 @@ import { useState } from "react"
 
 const statusLabels = {
   planned: "Запланирован",
-  "in-progress": "В процессе",
+  "in_progress": "В процессе",
   completed: "Выполнен",
 }
 
@@ -47,7 +47,7 @@ export default function AdminMonitoring() {
   const userStats = allUsers.map((user) => {
     const userTasks = tasks.filter((task) => task.assignee_id === user.id)
     const completedTasks = userTasks.filter((task) => task.status === "completed")
-    const inProgressTasks = userTasks.filter((task) => task.status === "in-progress")
+    const inProgressTasks = userTasks.filter((task) => task.status === "in_progress")
     const plannedTasks = userTasks.filter((task) => task.status === "planned")
     const urgentTasks = userTasks.filter((task) => task.priority === "urgent")
 
@@ -67,7 +67,7 @@ export default function AdminMonitoring() {
   // Общая статистика
   const totalTasks = tasks.length
   const totalCompleted = tasks.filter((task) => task.status === "completed").length
-  const totalInProgress = tasks.filter((task) => task.status === "in-progress").length
+  const totalInProgress = tasks.filter((task) => task.status === "in_progress").length
   const totalPlanned = tasks.filter((task) => task.status === "planned").length
   const totalUrgent = tasks.filter((task) => task.priority === "urgent").length
 
@@ -234,7 +234,7 @@ export default function AdminMonitoring() {
                   <SelectItem value="planned" className="text-gray-900">
                     Запланирован
                   </SelectItem>
-                  <SelectItem value="in-progress" className="text-gray-900">
+                  <SelectItem value="in_progress" className="text-gray-900">
                     В процессе
                   </SelectItem>
                   <SelectItem value="completed" className="text-gray-900">
@@ -267,7 +267,7 @@ export default function AdminMonitoring() {
                           variant={
                             task.status === "completed"
                               ? "default"
-                              : task.status === "in-progress"
+                              : task.status === "in_progress"
                                 ? "secondary"
                                 : "outline"
                           }
