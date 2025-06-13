@@ -14,6 +14,11 @@ import { useTaskStore } from "@/lib/store"
 import { createTask } from "@/lib/api-client"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2, Users } from "lucide-react"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 interface CreateTaskModalProps {
   open: boolean
@@ -25,9 +30,10 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
   const [description, setDescription] = useState("")
   const [priority, setPriority] = useState("medium")
   const [deadline, setDeadline] = useState("")
-  const [assigneeId, setAssigneeId] = useState("")
+  const [selectedUsers, setSelectedUsers] = useState<number[]>([])
   const [assignToAll, setAssignToAll] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [commandOpen, setCommandOpen] = useState(false)
 
   const { addTask, user, teamMembers, allUsers, isAdmin } = useTaskStore()
   const { toast } = useToast()
@@ -39,6 +45,15 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
       toast({
         title: "Ошибка валидации",
         description: "Заполните все обязательные поля",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (isAdmin && !assignToAll && selectedUsers.length === 0) {
+      toast({
+        title: "Ошибка валидации",
+        description: "Выберите хотя бы одного исполнителя",
         variant: "destructive",
       })
       return
@@ -71,29 +86,31 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
           description: `Задача назначена всем участникам (${allUserIds.length} человек)`,
         })
       } else {
-        // Создаем задачу для одного пользователя
-        const finalAssigneeId = isAdmin && assigneeId ? Number(assigneeId) : user?.id
+        // Создаем задачу для выбранных пользователей
+        const usersToAssign = isAdmin ? selectedUsers : [user?.id]
 
-        if (!finalAssigneeId) {
-          throw new Error("Не удалось определить исполнителя")
+        if (!usersToAssign.length) {
+          throw new Error("Не удалось определить исполнителей")
         }
 
-        const newTaskData = {
-          title: title.trim(),
-          description: description.trim(),
-          assignee_id: finalAssigneeId,
-          creator_id: user?.id || 1,
-          status: "planned",
-          priority: priority as "medium" | "high" | "urgent",
-          deadline,
-        }
+        for (const userId of usersToAssign) {
+          const newTaskData = {
+            title: title.trim(),
+            description: description.trim(),
+            assignee_id: userId,
+            creator_id: user?.id || 1,
+            status: "planned",
+            priority: priority as "medium" | "high" | "urgent",
+            deadline,
+          }
 
-        const createdTask = await createTask(newTaskData)
-        addTask(createdTask)
+          const createdTask = await createTask(newTaskData)
+          addTask(createdTask)
+        }
 
         toast({
-          title: "Задача создана",
-          description: "Новая задача успешно добавлена",
+          title: "Задачи созданы",
+          description: `Задачи успешно созданы для ${usersToAssign.length} исполнителей`,
         })
       }
 
@@ -102,7 +119,7 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
       setDescription("")
       setPriority("medium")
       setDeadline("")
-      setAssigneeId("")
+      setSelectedUsers([])
       setAssignToAll(false)
 
       onOpenChange(false)
@@ -183,7 +200,12 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
                 <Checkbox
                   id="assign-to-all"
                   checked={assignToAll}
-                  onCheckedChange={setAssignToAll}
+                  onCheckedChange={(checked) => {
+                    setAssignToAll(checked === true)
+                    if (checked) {
+                      setSelectedUsers([])
+                    }
+                  }}
                   disabled={isSubmitting}
                 />
                 <Label htmlFor="assign-to-all" className="text-sm font-semibold text-gray-900 flex items-center gap-2">
@@ -194,26 +216,93 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
 
               {!assignToAll && (
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-gray-900">Исполнитель</Label>
-                  <Select value={assigneeId} onValueChange={setAssigneeId} disabled={isSubmitting}>
-                    <SelectTrigger className="bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500">
-                      <SelectValue placeholder="Выберите исполнителя" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                      <SelectItem value={String(user?.id || "")} className="text-gray-900 hover:bg-gray-100">
-                        Я ({user?.username})
-                      </SelectItem>
-                      {teamMembers.map((member) => (
-                        <SelectItem
-                          key={member.id}
-                          value={String(member.id)}
-                          className="text-gray-900 hover:bg-gray-100"
-                        >
-                          {member.username}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-sm font-semibold text-gray-900">Исполнители</Label>
+                  <Popover open={commandOpen} onOpenChange={setCommandOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={commandOpen}
+                        className="w-full justify-between bg-white border-gray-300 text-gray-900"
+                      >
+                        {selectedUsers.length > 0 ? (
+                          <span className="text-sm">Выбрано: {selectedUsers.length}</span>
+                        ) : (
+                          <span className="text-sm text-gray-500">Выберите исполнителей...</span>
+                        )}
+                        <Users className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Поиск исполнителя..." className="h-9" />
+                        <CommandEmpty>Исполнители не найдены</CommandEmpty>
+                        <CommandGroup>
+                          <ScrollArea className="h-48">
+                            <CommandItem
+                              value={String(user?.id)}
+                              onSelect={() => {
+                                const userId = user?.id
+                                if (userId) {
+                                  setSelectedUsers((prev) =>
+                                    prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+                                  )
+                                }
+                              }}
+                            >
+                              <Checkbox
+                                checked={user?.id ? selectedUsers.includes(user.id) : false}
+                                className="mr-2"
+                              />
+                              Я ({user?.username})
+                            </CommandItem>
+                            {teamMembers.map((member) => (
+                              <CommandItem
+                                key={member.id}
+                                value={String(member.id)}
+                                onSelect={() => {
+                                  setSelectedUsers((prev) =>
+                                    prev.includes(member.id)
+                                      ? prev.filter((id) => id !== member.id)
+                                      : [...prev, member.id]
+                                  )
+                                }}
+                              >
+                                <Checkbox checked={selectedUsers.includes(member.id)} className="mr-2" />
+                                {member.username}
+                              </CommandItem>
+                            ))}
+                          </ScrollArea>
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+
+                  {selectedUsers.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {selectedUsers.map((userId) => {
+                        const selectedUser = [...(user ? [user] : []), ...teamMembers].find((u) => u.id === userId)
+                        return (
+                          selectedUser && (
+                            <Badge
+                              key={userId}
+                              variant="secondary"
+                              className="px-2 py-1 text-xs flex items-center gap-1"
+                            >
+                              {selectedUser.username}
+                              <button
+                                type="button"
+                                onClick={() => setSelectedUsers((prev) => prev.filter((id) => id !== userId))}
+                                className="ml-1 hover:text-red-500"
+                              >
+                                ×
+                              </button>
+                            </Badge>
+                          )
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
