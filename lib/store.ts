@@ -64,9 +64,10 @@ export const useTaskStore = create<TaskStore>()(
       authenticateWithName: async (firstName: string, lastName: string) => {
         set({ isLoading: true, error: null })
         try {
-          // Создаем уникальный telegram_id на основе имени и фамилии
+          // Создаем полное имя пользователя
           const fullName = `${firstName} ${lastName}`
-          const telegramId = `user_${firstName.toLowerCase()}_${lastName.toLowerCase()}_${Date.now()}`
+          // Создаем telegram_id на основе имени и фамилии без временной метки
+          const telegramId = `user_${firstName.toLowerCase()}_${lastName.toLowerCase()}`
           const username = fullName
 
           // Проверяем, является ли пользователь главным администратором

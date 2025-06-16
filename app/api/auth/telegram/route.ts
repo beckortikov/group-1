@@ -15,18 +15,41 @@ export async function POST(request: NextRequest) {
     const isMainAdmin = username === "Behzod Ortiqov"
     const userRole = isMainAdmin ? "admin" : role || "participant"
 
-    // Проверяем, существует ли пользователь
-    const existingUser = await sql`SELECT * FROM users WHERE telegram_id = ${telegram_id}`
+    // Сначала проверяем, существует ли пользователь с таким именем
+    const existingUserByName = await sql`
+      SELECT * FROM users
+      WHERE username = ${username}
+      ORDER BY created_at DESC
+      LIMIT 1
+    `
 
     let user
-    if (existingUser.length > 0) {
-      // Обновляем существующего пользователя
-      user =
-        await sql`UPDATE users SET username = ${username}, role = ${userRole} WHERE telegram_id = ${telegram_id} RETURNING *`
+    if (existingUserByName.length > 0) {
+      // Если пользователь с таким именем существует, используем его
+      user = existingUserByName
     } else {
-      // Создаем нового пользователя
-      user =
-        await sql`INSERT INTO users (telegram_id, username, role) VALUES (${telegram_id}, ${username}, ${userRole}) RETURNING *`
+      // Проверяем, существует ли пользователь с таким telegram_id
+      const existingUser = await sql`
+        SELECT * FROM users
+        WHERE telegram_id = ${telegram_id}
+      `
+
+      if (existingUser.length > 0) {
+        // Обновляем существующего пользователя
+        user = await sql`
+          UPDATE users
+          SET username = ${username}, role = ${userRole}
+          WHERE telegram_id = ${telegram_id}
+          RETURNING *
+        `
+      } else {
+        // Создаем нового пользователя
+        user = await sql`
+          INSERT INTO users (telegram_id, username, role)
+          VALUES (${telegram_id}, ${username}, ${userRole})
+          RETURNING *
+        `
+      }
     }
 
     return NextResponse.json({ user: user[0] })
