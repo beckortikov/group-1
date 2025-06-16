@@ -44,7 +44,7 @@ export default function UserProfile() {
 
   const myTasks = tasks.filter((task) => task.assignee_id === user.id)
   const completedTasks = myTasks.filter((task) => task.status === "completed")
-  const inProgressTasks = myTasks.filter((task) => task.status === "in-progress")
+  const inProgressTasks = myTasks.filter((task) => task.status === "in_progress")
 
   const completionRate = myTasks.length > 0 ? Math.round((completedTasks.length / myTasks.length) * 100) : 0
 

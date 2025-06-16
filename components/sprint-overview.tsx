@@ -20,7 +20,7 @@ export default function SprintOverview() {
 
   const sprintTasks = tasks.filter((task) => task.sprintId === currentSprint.id)
   const completedTasks = sprintTasks.filter((task) => task.status === "completed")
-  const inProgressTasks = sprintTasks.filter((task) => task.status === "in-progress")
+  const inProgressTasks = sprintTasks.filter((task) => task.status === "in_progress")
   const reviewTasks = sprintTasks.filter((task) => task.status === "review")
 
   const progressPercentage = sprintTasks.length > 0 ? (completedTasks.length / sprintTasks.length) * 100 : 0
