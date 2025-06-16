@@ -14,7 +14,7 @@ import { useToast } from "@/components/ui/use-toast"
 
 const statusColumns = [
   { id: "planned", title: "Запланирован", color: "bg-gray-100" },
-  { id: "in_progress", title: "В процессе", color: "bg-blue-100" },
+  { id: "in-progress", title: "В процессе", color: "bg-blue-100" },
   { id: "completed", title: "Выполнен", color: "bg-green-100" },
 ]
 
