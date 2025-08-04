@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     let result
     if (userId) {
       result = await sql`
-        SELECT t.*, 
+        SELECT t.*,
                u1.username as assignee_name,
                u2.username as creator_name
         FROM tasks t
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       `
     } else {
       result = await sql`
-        SELECT t.*, 
+        SELECT t.*,
                u1.username as assignee_name,
                u2.username as creator_name
         FROM tasks t
@@ -45,6 +45,26 @@ export async function POST(request: NextRequest) {
 
     if (!title || !assignee_id || !creator_id) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    }
+
+    // Проверяем существование пользователей
+    const [assigneeCheck, creatorCheck] = await Promise.all([
+      sql`SELECT id FROM users WHERE id = ${assignee_id}`,
+      sql`SELECT id FROM users WHERE id = ${creator_id}`
+    ])
+
+    if (assigneeCheck.length === 0) {
+      return NextResponse.json({
+        error: "Assignee not found",
+        details: `User with ID ${assignee_id} does not exist`
+      }, { status: 400 })
+    }
+
+    if (creatorCheck.length === 0) {
+      return NextResponse.json({
+        error: "Creator not found",
+        details: `User with ID ${creator_id} does not exist`
+      }, { status: 400 })
     }
 
     const result = await sql`

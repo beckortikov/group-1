@@ -54,9 +54,21 @@ export const useTaskStore = create<TaskStore>()(
         const state = get()
         if (state.user && state.isAuthenticated) {
           try {
+            // Проверяем, существует ли пользователь в базе данных
+            const usersData = await getUsers()
+            const userExists = usersData.some(u => u.id === state.user!.id)
+
+            if (!userExists) {
+              console.log("User no longer exists in database, clearing storage")
+              get().clearAllData()
+              return
+            }
+
             await get().fetchData(state.user.id)
           } catch (error) {
             console.error("Failed to fetch data on initialization:", error)
+            // В случае ошибки также очищаем данные
+            get().clearAllData()
           }
         }
       },

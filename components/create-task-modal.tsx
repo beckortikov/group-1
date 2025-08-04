@@ -123,13 +123,30 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
       setAssignToAll(false)
 
       onOpenChange(false)
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to create task:", error)
-      toast({
-        title: "Ошибка",
-        description: "Не удалось создать задачу",
-        variant: "destructive",
-      })
+
+      // Проверяем, является ли ошибка связанной с несуществующим пользователем
+      if (error.message?.includes("not found") || error.message?.includes("does not exist")) {
+        toast({
+          title: "Ошибка пользователя",
+          description: "Ваш профиль устарел. Пожалуйста, войдите в систему заново.",
+          variant: "destructive",
+        })
+
+        // Очищаем некорректные данные пользователя и перенаправляем на авторизацию
+        setTimeout(() => {
+          const { logout } = useTaskStore.getState()
+          logout()
+          window.location.href = "/"
+        }, 2000)
+      } else {
+        toast({
+          title: "Ошибка",
+          description: "Не удалось создать задачу",
+          variant: "destructive",
+        })
+      }
     } finally {
       setIsSubmitting(false)
     }

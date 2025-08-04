@@ -63,15 +63,25 @@ export async function getTasks(userId?: number, sprintId?: number): Promise<ApiT
 }
 
 export async function createTask(task: Partial<ApiTask>): Promise<ApiTask> {
-  const response = await fetch(`${API_BASE}/tasks`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(task),
-  })
+  try {
+    const response = await fetch(`${API_BASE}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(task),
+    })
 
-  if (!response.ok) throw new Error("Failed to create task")
-  const data = await response.json()
-  return data.task
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      const errorMessage = errorData.details || errorData.error || "Failed to create task"
+      throw new Error(errorMessage)
+    }
+
+    const data = await response.json()
+    return data.task
+  } catch (error) {
+    console.error("Create task error:", error)
+    throw error
+  }
 }
 
 export async function updateTask(taskId: number, updates: Partial<ApiTask>): Promise<ApiTask> {
@@ -104,15 +114,25 @@ export async function getSprints(): Promise<ApiSprint[]> {
 }
 
 export async function createSprint(sprint: Partial<ApiSprint>): Promise<ApiSprint> {
-  const response = await fetch(`${API_BASE}/sprints`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(sprint),
-  })
+  try {
+    const response = await fetch(`${API_BASE}/sprints`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sprint),
+    })
 
-  if (!response.ok) throw new Error("Failed to create sprint")
-  const data = await response.json()
-  return data.sprint
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      const errorMessage = errorData.details || errorData.error || "Failed to create sprint"
+      throw new Error(errorMessage)
+    }
+
+    const data = await response.json()
+    return data.sprint
+  } catch (error) {
+    console.error("Create sprint error:", error)
+    throw error
+  }
 }
 
 // Users API

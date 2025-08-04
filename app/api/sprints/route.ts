@@ -27,9 +27,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
+    // Проверяем существование пользователя
+    const userCheck = await sql`SELECT id FROM users WHERE id = ${created_by}`
+
+    if (userCheck.length === 0) {
+      return NextResponse.json({
+        error: "Creator not found",
+        details: `User with ID ${created_by} does not exist`
+      }, { status: 400 })
+    }
+
     const result = await sql`
-      INSERT INTO sprints (name, description, start_date, end_date, created_by) 
-      VALUES (${name}, ${description}, ${start_date}, ${end_date}, ${created_by}) 
+      INSERT INTO sprints (name, description, start_date, end_date, created_by)
+      VALUES (${name}, ${description}, ${start_date}, ${end_date}, ${created_by})
       RETURNING *
     `
 

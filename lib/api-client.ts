@@ -134,7 +134,10 @@ export async function createTask(task: Partial<ApiTask>): Promise<ApiTask> {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
       console.error("Create task error response:", errorData)
-      throw new Error(errorData.error || "Failed to create task")
+
+      // Передаем более детальную информацию об ошибке
+      const errorMessage = errorData.details || errorData.error || "Failed to create task"
+      throw new Error(errorMessage)
     }
 
     const data = await response.json()
