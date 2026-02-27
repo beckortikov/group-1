@@ -6,11 +6,13 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Search, Plus, Trash2, User } from "lucide-react"
+import { Search, Plus, Trash2, User, Pencil } from "lucide-react"
 import { useTaskStore } from "@/lib/store"
 import CreateTaskModal from "./create-task-modal"
-import { updateTask, deleteTask as apiDeleteTask } from "@/lib/api-client"
+import EditTaskModal from "./edit-task-modal"
+import { updateTask, deleteTask as apiDeleteTask, type ApiTask } from "@/lib/api-client"
 import { useToast } from "@/components/ui/use-toast"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const statusColumns = [
   { id: "planned", title: "Запланирован", color: "bg-gray-100" },
@@ -35,6 +37,8 @@ export default function TaskBoard() {
   const [filterPriority, setFilterPriority] = useState("all")
   const [filterUser, setFilterUser] = useState("all")
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false)
+  const [isEditTaskOpen, setIsEditTaskOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState<ApiTask | null>(null)
   const { tasks, updateTaskStatus, user, deleteTask, isAdmin, allUsers } = useTaskStore()
   const { toast } = useToast()
 
@@ -67,13 +71,12 @@ export default function TaskBoard() {
       await updateTask(taskId, {
         status: newStatus,
         user_id: user?.id,
-      })
+      } as any)
 
       toast({
         title: "Статус обновлен",
-        description: `Задача перемещена в статус "${
-          statusColumns.find((col) => col.id === newStatus)?.title || newStatus
-        }"`,
+        description: `Задача перемещена в статус "${statusColumns.find((col) => col.id === newStatus)?.title || newStatus
+          }"`,
       })
     } catch (error) {
       console.error("Failed to update task status:", error)
@@ -191,22 +194,34 @@ export default function TaskBoard() {
         </CardContent>
       </Card>
 
-      {/* Kanban Board */}
-      <div className="space-y-4">
+      {/* Kanban Board with Tabs */}
+      <Tabs defaultValue="planned" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 mb-4 h-auto bg-gray-100/50 p-1">
+          {statusColumns.map((column) => {
+            const count = filteredTasks.filter((task) => task.status === column.id).length
+            return (
+              <TabsTrigger
+                key={column.id}
+                value={column.id}
+                className="relative h-auto py-2 px-1 text-xs data-[state=active]:bg-white data-[state=active]:shadow-sm"
+              >
+                <span className="truncate mr-1">{column.title}</span>
+                <Badge
+                  variant="secondary"
+                  className="bg-gray-200 text-gray-700 hover:bg-gray-300 text-[10px] px-1.5 h-5 min-w-[1.25rem] justify-center"
+                >
+                  {count}
+                </Badge>
+              </TabsTrigger>
+            )
+          })}
+        </TabsList>
+
         {statusColumns.map((column) => {
           const columnTasks = filteredTasks.filter((task) => task.status === column.id)
 
           return (
-            <div key={column.id} className="space-y-2">
-              <div className={`p-3 rounded-lg ${column.color} border border-gray-200`}>
-                <h3 className="font-semibold text-sm flex items-center justify-between text-gray-900">
-                  {column.title}
-                  <Badge variant="secondary" className="text-xs bg-white text-gray-700">
-                    {columnTasks.length}
-                  </Badge>
-                </h3>
-              </div>
-
+            <TabsContent key={column.id} value={column.id} className="space-y-4">
               <div className="space-y-2">
                 {columnTasks.map((task) => {
                   const assignee = getUserById(task.assignee_id)
@@ -226,18 +241,17 @@ export default function TaskBoard() {
                             />
                           </div>
 
-                          <p className="text-xs text-gray-600 line-clamp-2">{task.description}</p>
+                          <p className="text-xs text-gray-600">{task.description}</p>
 
-                          {/* Информация об исполнителе (для админа) */}
+                          {/* Информация об исполнителе (для админа) - Beautiful Pill Version */}
                           {isAdmin && assignee && (
-                            <div className="flex items-center gap-2 p-2 bg-blue-50 rounded-lg">
-                              <div className="w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                            <div className="flex items-center gap-1.5 px-2 py-0.5 bg-slate-50 rounded-full border border-slate-100 w-fit mt-1 shadow-sm transition-colors hover:bg-slate-100">
+                              <div className="w-4 h-4 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-[8px] font-bold shadow-inner flex-shrink-0">
                                 {assignee.username.charAt(0).toUpperCase()}
                               </div>
-                              <span className="text-xs font-medium text-blue-900">{assignee.username}</span>
-                              <Badge variant={assignee.role === "admin" ? "default" : "secondary"} className="text-xs">
-                                {assignee.role === "admin" ? "Админ" : "Участник"}
-                              </Badge>
+                              <span className="text-[10px] font-medium text-slate-700 whitespace-nowrap">
+                                {assignee.username}
+                              </span>
                             </div>
                           )}
 
@@ -252,6 +266,7 @@ export default function TaskBoard() {
                           </div>
 
                           <div className="flex justify-between items-center pt-2">
+
                             {canEdit && (
                               <div className="flex gap-1">
                                 {statusColumns.map((status) => (
@@ -259,12 +274,14 @@ export default function TaskBoard() {
                                     key={status.id}
                                     variant={task.status === status.id ? "default" : "outline"}
                                     size="sm"
-                                    className={`text-xs h-6 px-2 ${
-                                      task.status === status.id
-                                        ? "bg-blue-600 text-white"
-                                        : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
-                                    }`}
-                                    onClick={() => handleStatusChange(task.id, status.id)}
+                                    className={`text-xs h-6 px-2 ${task.status === status.id
+                                      ? "bg-blue-600 text-white"
+                                      : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
+                                      }`}
+                                    onClick={(e) => {
+                                      e.stopPropagation() // Prevent card click
+                                      handleStatusChange(task.id, status.id)
+                                    }}
                                   >
                                     {status.title}
                                   </Button>
@@ -272,16 +289,36 @@ export default function TaskBoard() {
                               </div>
                             )}
 
-                            {isAdmin && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 h-6 w-6"
-                                onClick={() => handleDeleteTask(task.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            )}
+                            <div className="flex items-center gap-1">
+                              {canEdit && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-gray-600 hover:text-gray-900 hover:bg-gray-50 p-1 h-6 w-6"
+                                  onClick={(e) => {
+                                    e.stopPropagation() // Prevent card click
+                                    setEditingTask(task)
+                                    setIsEditTaskOpen(true)
+                                  }}
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </Button>
+                              )}
+
+                              {isAdmin && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 h-6 w-6"
+                                  onClick={(e) => {
+                                    e.stopPropagation() // Prevent card click
+                                    handleDeleteTask(task.id)
+                                  }}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </CardContent>
@@ -290,17 +327,21 @@ export default function TaskBoard() {
                 })}
 
                 {columnTasks.length === 0 && (
-                  <div className="text-center py-8 text-gray-500 text-sm bg-white/50 rounded-lg border border-gray-200">
-                    Нет задач в этом статусе
+                  <div className="text-center py-12 text-gray-500 text-sm bg-white/50 rounded-lg border border-gray-200">
+                    <p>Нет задач в статусе "{column.title}"</p>
                   </div>
                 )}
               </div>
-            </div>
+            </TabsContent>
           )
         })}
-      </div>
+      </Tabs>
 
       <CreateTaskModal open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen} />
+      <EditTaskModal open={isEditTaskOpen} onOpenChange={(open) => {
+        setIsEditTaskOpen(open)
+        if (!open) setEditingTask(null)
+      }} task={editingTask} />
     </div>
   )
 }

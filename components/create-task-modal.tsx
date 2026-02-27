@@ -41,6 +41,11 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    // Предотвращаем повторную отправку формы
+    if (isSubmitting) {
+      return
+    }
+
     if (!title.trim() || !deadline) {
       toast({
         title: "Ошибка валидации",
@@ -65,6 +70,7 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
       if (isAdmin && assignToAll) {
         // Создаем задачу для всех пользователей
         const allUserIds = allUsers.map((u) => u.id)
+        const createdTasks = []
 
         for (const userId of allUserIds) {
           const newTaskData = {
@@ -77,13 +83,22 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
             deadline,
           }
 
-          const createdTask = await createTask(newTaskData)
-          addTask(createdTask)
+          try {
+            const createdTask = await createTask(newTaskData)
+            createdTasks.push(createdTask)
+            addTask(createdTask)
+          } catch (error: any) {
+            if (error.message === "DUPLICATE_TASK") {
+              console.warn(`Skipping duplicate task for user ${userId}`)
+              continue
+            }
+            throw error
+          }
         }
 
         toast({
           title: "Задачи созданы",
-          description: `Задача назначена всем участникам (${allUserIds.length} человек)`,
+          description: `Задача назначена участникам (${createdTasks.length} из ${allUserIds.length} человек)`,
         })
       } else {
         // Создаем задачу для выбранных пользователей
@@ -93,6 +108,7 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
           throw new Error("Не удалось определить исполнителей")
         }
 
+        const createdTasks = []
         for (const userId of usersToAssign) {
           const newTaskData = {
             title: title.trim(),
@@ -104,13 +120,22 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
             deadline,
           }
 
-          const createdTask = await createTask(newTaskData)
-          addTask(createdTask)
+          try {
+            const createdTask = await createTask(newTaskData)
+            createdTasks.push(createdTask)
+            addTask(createdTask)
+          } catch (error: any) {
+            if (error.message === "DUPLICATE_TASK") {
+              console.warn(`Skipping duplicate task for user ${userId}`)
+              continue
+            }
+            throw error
+          }
         }
 
         toast({
           title: "Задачи созданы",
-          description: `Задачи успешно созданы для ${usersToAssign.length} исполнителей`,
+          description: `Задачи успешно созданы для ${createdTasks.length} из ${usersToAssign.length} исполнителей`,
         })
       }
 

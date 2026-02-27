@@ -135,6 +135,12 @@ export async function createTask(task: Partial<ApiTask>): Promise<ApiTask> {
       const errorData = await response.json().catch(() => ({}))
       console.error("Create task error response:", errorData)
 
+      // Специальная обработка ошибки дублирования
+      if (response.status === 409 && errorData.error === "Duplicate task detected") {
+        console.warn("Duplicate task detected, skipping creation")
+        throw new Error("DUPLICATE_TASK")
+      }
+
       // Передаем более детальную информацию об ошибке
       const errorMessage = errorData.details || errorData.error || "Failed to create task"
       throw new Error(errorMessage)

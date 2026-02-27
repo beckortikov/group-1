@@ -67,6 +67,22 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
+    // Проверяем на дублирование задач (одинаковые title, assignee_id, creator_id в течение последних 5 секунд)
+    const duplicateCheck = await sql`
+      SELECT id FROM tasks
+      WHERE title = ${title}
+      AND assignee_id = ${assignee_id}
+      AND creator_id = ${creator_id}
+      AND created_at > NOW() - INTERVAL '5 seconds'
+    `
+
+    if (duplicateCheck.length > 0) {
+      return NextResponse.json({
+        error: "Duplicate task detected",
+        details: "Identical task was created recently, please wait before creating again"
+      }, { status: 409 })
+    }
+
     const result = await sql`
       INSERT INTO tasks (title, description, assignee_id, creator_id, priority, deadline, status)
       VALUES (${title}, ${description}, ${assignee_id}, ${creator_id}, ${priority || "medium"}, ${deadline}, 'planned')

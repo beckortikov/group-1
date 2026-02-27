@@ -146,9 +146,17 @@ export const useTaskStore = create<TaskStore>()(
       },
 
       addTask: (task) =>
-        set((state) => ({
-          tasks: [task, ...state.tasks],
-        })),
+        set((state) => {
+          // Проверяем, существует ли уже задача с таким ID
+          const existingTask = state.tasks.find((t) => t.id === task.id)
+          if (existingTask) {
+            console.warn(`Task with ID ${task.id} already exists, skipping duplicate`)
+            return state // Возвращаем текущее состояние без изменений
+          }
+          return {
+            tasks: [task, ...state.tasks],
+          }
+        }),
 
       updateTaskStatus: (taskId, status) =>
         set((state) => ({
@@ -186,10 +194,31 @@ export const useTaskStore = create<TaskStore>()(
       updateUserRole: async (userId, role) => {
         try {
           await apiUpdateUserRole(userId, role)
-          set((state) => ({
-            allUsers: state.allUsers.map((user) => (user.id === userId ? { ...user, role } : user)),
-            teamMembers: state.teamMembers.map((user) => (user.id === userId ? { ...user, role } : user)),
-          }))
+          set((state) => {
+            // Обновляем пользователей в списках
+            const updatedAllUsers = state.allUsers.map((user) =>
+              user.id === userId ? { ...user, role } : user
+            )
+            const updatedTeamMembers = state.teamMembers.map((user) =>
+              user.id === userId ? { ...user, role } : user
+            )
+
+            // Если обновляется текущий пользователь, обновляем также его роль и флаг isAdmin
+            let updatedUser = state.user
+            let isAdmin = state.isAdmin
+
+            if (state.user && state.user.id === userId) {
+              updatedUser = { ...state.user, role }
+              isAdmin = role === "admin"
+            }
+
+            return {
+              allUsers: updatedAllUsers,
+              teamMembers: updatedTeamMembers,
+              user: updatedUser,
+              isAdmin,
+            }
+          })
         } catch (error) {
           console.error("Failed to update user role:", error)
           throw error
