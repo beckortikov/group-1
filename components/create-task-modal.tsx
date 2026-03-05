@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,14 +11,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useTaskStore } from "@/lib/store"
-import { createTask } from "@/lib/api-client"
+import { createTask, addComment, uploadAttachment } from "@/lib/api-client"
 import { useToast } from "@/components/ui/use-toast"
-import { Loader2, Users } from "lucide-react"
+import { Loader2, Users, Paperclip, FileText, ImageIcon, File } from "lucide-react"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function FileIcon({ fileType }: { fileType: string }) {
+  if (fileType.startsWith("image/")) return <ImageIcon className="w-3.5 h-3.5 text-blue-500" />
+  if (fileType === "application/pdf") return <FileText className="w-3.5 h-3.5 text-red-500" />
+  return <File className="w-3.5 h-3.5 text-gray-500" />
+}
 
 interface CreateTaskModalProps {
   open: boolean
@@ -34,6 +46,8 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
   const [assignToAll, setAssignToAll] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const { addTask, user, teamMembers, allUsers, isAdmin } = useTaskStore()
   const { toast } = useToast()
@@ -100,6 +114,18 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
           title: "Задачи созданы",
           description: `Задача назначена участникам (${createdTasks.length} из ${allUserIds.length} человек)`,
         })
+
+        // Upload files as a comment for every created task
+        if (pendingFiles.length > 0 && user) {
+          for (const createdTask of createdTasks) {
+            try {
+              const comment = await addComment(createdTask.id, user.id, "(вложение)")
+              for (const file of pendingFiles) {
+                try { await uploadAttachment(comment.id, file) } catch { /* ignore individual failures */ }
+              }
+            } catch { /* ignore */ }
+          }
+        }
       } else {
         // Создаем задачу для выбранных пользователей
         const usersToAssign = isAdmin ? selectedUsers : [user?.id]
@@ -137,6 +163,18 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
           title: "Задачи созданы",
           description: `Задачи успешно созданы для ${createdTasks.length} из ${usersToAssign.length} исполнителей`,
         })
+
+        // Upload files as a comment for every created task
+        if (pendingFiles.length > 0 && user) {
+          for (const createdTask of createdTasks) {
+            try {
+              const comment = await addComment(createdTask.id, user.id, "(вложение)")
+              for (const file of pendingFiles) {
+                try { await uploadAttachment(comment.id, file) } catch { /* ignore individual failures */ }
+              }
+            } catch { /* ignore */ }
+          }
+        }
       }
 
       // Сбрасываем форму
@@ -146,6 +184,7 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
       setDeadline("")
       setSelectedUsers([])
       setAssignToAll(false)
+      setPendingFiles([])
 
       onOpenChange(false)
     } catch (error: any) {
@@ -363,6 +402,55 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
               disabled={isSubmitting}
               className="bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500"
             />
+          </div>
+
+          {/* File attachments */}
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold text-gray-900">Прикрепить файлы</Label>
+            <div
+              className="border-2 border-dashed border-gray-200 rounded-lg p-3 cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="flex items-center gap-2 text-gray-500">
+                <Paperclip className="w-4 h-4" />
+                <span className="text-sm">
+                  {pendingFiles.length === 0 ? "Нажмите чтобы выбрать файлы" : `Выбрано файлов: ${pendingFiles.length}`}
+                </span>
+              </div>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar"
+              onChange={(e) => {
+                const files = Array.from(e.target.files || [])
+                const valid = files.filter((f) => f.size <= 5 * 1024 * 1024)
+                const oversized = files.filter((f) => f.size > 5 * 1024 * 1024)
+                if (oversized.length > 0) {
+                  toast({ title: "Файл слишком большой", description: "Макс. размер — 5 МБ", variant: "destructive" })
+                }
+                setPendingFiles((prev) => [...prev, ...valid])
+                if (fileInputRef.current) fileInputRef.current.value = ""
+              }}
+            />
+            {pendingFiles.length > 0 && (
+              <div className="flex flex-col gap-1">
+                {pendingFiles.map((file, i) => (
+                  <div key={i} className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm">
+                    <FileIcon fileType={file.type} />
+                    <span className="flex-1 text-gray-700 truncate" title={file.name}>{file.name}</span>
+                    <span className="text-gray-400 text-xs">{formatFileSize(file.size)}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setPendingFiles((prev) => prev.filter((_, j) => j !== i)) }}
+                      className="text-gray-400 hover:text-red-500 ml-1"
+                    >×</button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex gap-3 pt-4 border-t border-gray-100">
