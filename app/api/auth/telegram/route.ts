@@ -5,7 +5,7 @@ const sql = neon(process.env.DATABASE_URL!)
 
 export async function POST(request: NextRequest) {
   try {
-    const { telegram_id, username, first_name, last_name, role } = await request.json()
+    const { telegram_id, username, first_name, last_name, role, tg_chat_id } = await request.json()
 
     if (!telegram_id || !username) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
@@ -50,6 +50,18 @@ export async function POST(request: NextRequest) {
           RETURNING *
         `
       }
+    }
+
+    // Обновляем tg_chat_id если передан (реальный Telegram ID из WebApp)
+    if (tg_chat_id && user[0]) {
+      try {
+        await sql`
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS tg_chat_id BIGINT
+        `
+        user = await sql`
+          UPDATE users SET tg_chat_id = ${tg_chat_id} WHERE id = ${user[0].id} RETURNING *
+        `
+      } catch { /* ignore */ }
     }
 
     return NextResponse.json({ user: user[0] })

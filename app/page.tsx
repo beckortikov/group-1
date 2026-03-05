@@ -18,6 +18,7 @@ export default function SprintTracker() {
   const [activeTab, setActiveTab] = useState("dashboard")
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false)
   const [isInitialized, setIsInitialized] = useState(false)
+  const [tgChatId, setTgChatId] = useState<number | null>(null)
   const { tasks, user, isAuthenticated, isLoading, isAdmin, authenticateWithName, initializeFromStorage } =
     useTaskStore()
   const { toast } = useToast()
@@ -30,9 +31,14 @@ export default function SprintTracker() {
         window.Telegram.WebApp.expand()
         window.Telegram.WebApp.setHeaderColor("#667eea")
         window.Telegram.WebApp.setBackgroundColor("#667eea")
+
+        // Извлекаем реальный Telegram user ID для отправки уведомлений
+        const tgUser = window.Telegram.WebApp.initDataUnsafe?.user
+        if (tgUser?.id) {
+          setTgChatId(tgUser.id)
+        }
       }
 
-      // Пытаемся восстановить сессию из localStorage
       await initializeFromStorage()
       setIsInitialized(true)
     }
@@ -42,7 +48,7 @@ export default function SprintTracker() {
 
   const handleAuth = async (firstName: string, lastName: string) => {
     try {
-      await authenticateWithName(firstName, lastName)
+      await authenticateWithName(firstName, lastName, tgChatId ?? undefined)
       toast({
         title: "Успешная авторизация",
         description: `Добро пожаловать, ${firstName} ${lastName}!`,

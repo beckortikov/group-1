@@ -7,7 +7,7 @@ export async function GET() {
   try {
     // Получаем уникальных пользователей, исключая дубликаты
     const users = await sql`
-      SELECT DISTINCT ON (username) id, telegram_id, username, role, created_at
+      SELECT DISTINCT ON (username) id, telegram_id, username, role, created_at, tg_chat_id
       FROM users 
       ORDER BY username, created_at DESC
     `

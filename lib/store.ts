@@ -21,7 +21,7 @@ interface TaskStore {
   isAuthenticated: boolean
   isAdmin: boolean
 
-  authenticateWithName: (firstName: string, lastName: string) => Promise<void>
+  authenticateWithName: (firstName: string, lastName: string, tgChatId?: number) => Promise<void>
   fetchData: (userId: number) => Promise<void>
   addTask: (task: ApiTask) => void
   updateTaskStatus: (taskId: number, status: string) => void
@@ -73,7 +73,7 @@ export const useTaskStore = create<TaskStore>()(
         }
       },
 
-      authenticateWithName: async (firstName: string, lastName: string) => {
+      authenticateWithName: async (firstName: string, lastName: string, tgChatId?: number) => {
         set({ isLoading: true, error: null })
         try {
           // Создаем полное имя пользователя
@@ -91,6 +91,7 @@ export const useTaskStore = create<TaskStore>()(
             first_name: firstName,
             last_name: lastName,
             role: isMainAdmin ? "admin" : "participant",
+            tg_chat_id: tgChatId ?? null,
           }
 
           // Пытаемся аутентифицировать пользователя

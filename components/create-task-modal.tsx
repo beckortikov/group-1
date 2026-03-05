@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useTaskStore } from "@/lib/store"
-import { createTask, addComment, uploadAttachment } from "@/lib/api-client"
+import { createTask, addComment, uploadAttachment, sendTaskNotification } from "@/lib/api-client"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2, Users, Paperclip, FileText, ImageIcon, File } from "lucide-react"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command"
@@ -126,6 +126,16 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
             } catch { /* ignore */ }
           }
         }
+
+        // Отправляем Telegram-уведомления всем
+        try {
+          const usersRes = await fetch("/api/users")
+          const { users: allUsersData } = await usersRes.json()
+          const chatIds = (allUsersData || []).map((u: any) => u.tg_chat_id).filter(Boolean)
+          if (chatIds.length > 0) {
+            await sendTaskNotification(chatIds, title.trim(), user?.username || "", deadline)
+          }
+        } catch { /* non-critical */ }
       } else {
         // Создаем задачу для выбранных пользователей
         const usersToAssign = isAdmin ? selectedUsers : [user?.id]
@@ -175,6 +185,18 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
             } catch { /* ignore */ }
           }
         }
+
+        // Отправляем Telegram-уведомления выбранным исполнителям
+        try {
+          const usersRes = await fetch("/api/users")
+          const { users: allUsersData } = await usersRes.json()
+          const chatIds = (allUsersData || [])
+            .filter((u: any) => usersToAssign.includes(u.id) && u.tg_chat_id)
+            .map((u: any) => u.tg_chat_id)
+          if (chatIds.length > 0) {
+            await sendTaskNotification(chatIds, title.trim(), user?.username || "", deadline)
+          }
+        } catch { /* non-critical */ }
       }
 
       // Сбрасываем форму

@@ -26,6 +26,7 @@ export interface ApiUser {
   username: string
   role: string
   created_at: string
+  tg_chat_id?: number | null
 }
 
 // Auth API
@@ -294,6 +295,34 @@ export async function uploadAttachment(commentId: number, file: File): Promise<A
     reader.onerror = () => reject(new Error("Failed to read file"))
     reader.readAsDataURL(file)
   })
+}
+
+// Notifications
+export async function sendTaskNotification(
+  chatIds: number[],
+  taskTitle: string,
+  assignerName: string,
+  deadline?: string,
+): Promise<void> {
+  if (chatIds.length === 0) return
+  try {
+    const deadlineText = deadline
+      ? `\n📅 Дедлайн: ${new Date(deadline).toLocaleDateString("ru-RU")}`
+      : ""
+    const message =
+      `📋 <b>Вам назначена новая задача!</b>\n\n` +
+      `<b>${taskTitle}</b>${deadlineText}\n\n` +
+      `👤 Назначил: ${assignerName}`
+
+    await fetch(`/api/notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_ids: chatIds, message }),
+    })
+  } catch (error) {
+    console.error("Failed to send notification:", error)
+    // Don't throw - notifications are non-critical
+  }
 }
 
 // Seed database
