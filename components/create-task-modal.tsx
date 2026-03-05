@@ -240,269 +240,274 @@ export default function CreateTaskModal({ open, onOpenChange }: CreateTaskModalP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border border-gray-200 shadow-xl">
-        <DialogHeader className="border-b border-gray-100 pb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Создать новую задачу</DialogTitle>
+      <DialogContent className="w-full max-w-md bg-white border border-gray-200 shadow-xl flex flex-col max-h-[90dvh] p-0">
+        <DialogHeader className="border-b border-gray-100 px-4 pt-4 pb-3 flex-shrink-0">
+          <DialogTitle className="text-lg font-bold text-gray-900">Создать новую задачу</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6 pt-4">
-          <div className="space-y-2">
-            <Label htmlFor="title" className="text-sm font-semibold text-gray-900">
-              Название задачи *
-            </Label>
-            <Input
-              id="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Введите название задачи"
-              required
-              disabled={isSubmitting}
-              className="bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500"
-            />
-          </div>
+        <div className="overflow-y-auto flex-1 px-4">
+          <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="title" className="text-sm font-semibold text-gray-900">
+                Название задачи *
+              </Label>
+              <Input
+                id="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Введите название задачи"
+                required
+                disabled={isSubmitting}
+                className="bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500"
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description" className="text-sm font-semibold text-gray-900">
-              Описание
-            </Label>
-            <Textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Опишите задачу подробнее"
-              rows={3}
-              disabled={isSubmitting}
-              className="bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500"
-            />
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="description" className="text-sm font-semibold text-gray-900">
+                Описание
+              </Label>
+              <Textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Опишите задачу подробнее"
+                rows={3}
+                disabled={isSubmitting}
+                className="bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500"
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label className="text-sm font-semibold text-gray-900">Приоритет</Label>
-            <Select value={priority} onValueChange={setPriority} disabled={isSubmitting}>
-              <SelectTrigger className="bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                <SelectItem value="medium" className="text-gray-900 hover:bg-gray-100">
-                  Средний
-                </SelectItem>
-                <SelectItem value="high" className="text-gray-900 hover:bg-gray-100">
-                  Высокий
-                </SelectItem>
-                <SelectItem value="urgent" className="text-gray-900 hover:bg-gray-100">
-                  Срочный
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold text-gray-900">Приоритет</Label>
+              <Select value={priority} onValueChange={setPriority} disabled={isSubmitting}>
+                <SelectTrigger className="bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                  <SelectItem value="medium" className="text-gray-900 hover:bg-gray-100">
+                    Средний
+                  </SelectItem>
+                  <SelectItem value="high" className="text-gray-900 hover:bg-gray-100">
+                    Высокий
+                  </SelectItem>
+                  <SelectItem value="urgent" className="text-gray-900 hover:bg-gray-100">
+                    Срочный
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          {/* Назначение задачи (только для админа) */}
-          {isAdmin && (
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="assign-to-all"
-                  checked={assignToAll}
-                  onCheckedChange={(checked) => {
-                    setAssignToAll(checked === true)
-                    if (checked) {
-                      setSelectedUsers([])
-                    }
-                  }}
-                  disabled={isSubmitting}
-                />
-                <Label htmlFor="assign-to-all" className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                  <Users className="w-4 h-4" />
-                  Назначить всем участникам
-                </Label>
-              </div>
+            {/* Назначение задачи (только для админа) */}
+            {isAdmin && (
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="assign-to-all"
+                    checked={assignToAll}
+                    onCheckedChange={(checked) => {
+                      setAssignToAll(checked === true)
+                      if (checked) {
+                        setSelectedUsers([])
+                      }
+                    }}
+                    disabled={isSubmitting}
+                  />
+                  <Label htmlFor="assign-to-all" className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                    <Users className="w-4 h-4" />
+                    Назначить всем участникам
+                  </Label>
+                </div>
 
-              {!assignToAll && (
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-gray-900">Исполнители</Label>
-                  <Popover open={commandOpen} onOpenChange={setCommandOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={commandOpen}
-                        className="w-full justify-between bg-white border-gray-300 text-gray-900"
-                      >
-                        {selectedUsers.length > 0 ? (
-                          <span className="text-sm">Выбрано: {selectedUsers.length}</span>
-                        ) : (
-                          <span className="text-sm text-gray-500">Выберите исполнителей...</span>
-                        )}
-                        <Users className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-full p-0">
-                      <Command>
-                        <CommandInput placeholder="Поиск исполнителя..." className="h-9" />
-                        <CommandEmpty>Исполнители не найдены</CommandEmpty>
-                        <CommandGroup>
-                          <ScrollArea className="h-48">
-                            <CommandItem
-                              value={String(user?.id)}
-                              onSelect={() => {
-                                const userId = user?.id
-                                if (userId) {
-                                  setSelectedUsers((prev) =>
-                                    prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
-                                  )
-                                }
-                              }}
-                            >
-                              <Checkbox
-                                checked={user?.id ? selectedUsers.includes(user.id) : false}
-                                className="mr-2"
-                              />
-                              Я ({user?.username})
-                            </CommandItem>
-                            {teamMembers.map((member) => (
+                {!assignToAll && (
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-gray-900">Исполнители</Label>
+                    <Popover open={commandOpen} onOpenChange={setCommandOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={commandOpen}
+                          className="w-full justify-between bg-white border-gray-300 text-gray-900"
+                        >
+                          {selectedUsers.length > 0 ? (
+                            <span className="text-sm">Выбрано: {selectedUsers.length}</span>
+                          ) : (
+                            <span className="text-sm text-gray-500">Выберите исполнителей...</span>
+                          )}
+                          <Users className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0">
+                        <Command>
+                          <CommandInput placeholder="Поиск исполнителя..." className="h-9" />
+                          <CommandEmpty>Исполнители не найдены</CommandEmpty>
+                          <CommandGroup>
+                            <ScrollArea className="h-48">
                               <CommandItem
-                                key={member.id}
-                                value={String(member.id)}
+                                value={String(user?.id)}
                                 onSelect={() => {
-                                  setSelectedUsers((prev) =>
-                                    prev.includes(member.id)
-                                      ? prev.filter((id) => id !== member.id)
-                                      : [...prev, member.id]
-                                  )
+                                  const userId = user?.id
+                                  if (userId) {
+                                    setSelectedUsers((prev) =>
+                                      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+                                    )
+                                  }
                                 }}
                               >
-                                <Checkbox checked={selectedUsers.includes(member.id)} className="mr-2" />
-                                {member.username}
+                                <Checkbox
+                                  checked={user?.id ? selectedUsers.includes(user.id) : false}
+                                  className="mr-2"
+                                />
+                                Я ({user?.username})
                               </CommandItem>
-                            ))}
-                          </ScrollArea>
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                              {teamMembers.map((member) => (
+                                <CommandItem
+                                  key={member.id}
+                                  value={String(member.id)}
+                                  onSelect={() => {
+                                    setSelectedUsers((prev) =>
+                                      prev.includes(member.id)
+                                        ? prev.filter((id) => id !== member.id)
+                                        : [...prev, member.id]
+                                    )
+                                  }}
+                                >
+                                  <Checkbox checked={selectedUsers.includes(member.id)} className="mr-2" />
+                                  {member.username}
+                                </CommandItem>
+                              ))}
+                            </ScrollArea>
+                          </CommandGroup>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
 
-                  {selectedUsers.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {selectedUsers.map((userId) => {
-                        const selectedUser = [...(user ? [user] : []), ...teamMembers].find((u) => u.id === userId)
-                        return (
-                          selectedUser && (
-                            <Badge
-                              key={userId}
-                              variant="secondary"
-                              className="px-2 py-1 text-xs flex items-center gap-1"
-                            >
-                              {selectedUser.username}
-                              <button
-                                type="button"
-                                onClick={() => setSelectedUsers((prev) => prev.filter((id) => id !== userId))}
-                                className="ml-1 hover:text-red-500"
+                    {selectedUsers.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {selectedUsers.map((userId) => {
+                          const selectedUser = [...(user ? [user] : []), ...teamMembers].find((u) => u.id === userId)
+                          return (
+                            selectedUser && (
+                              <Badge
+                                key={userId}
+                                variant="secondary"
+                                className="px-2 py-1 text-xs flex items-center gap-1"
                               >
-                                ×
-                              </button>
-                            </Badge>
+                                {selectedUser.username}
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedUsers((prev) => prev.filter((id) => id !== userId))}
+                                  className="ml-1 hover:text-red-500"
+                                >
+                                  ×
+                                </button>
+                              </Badge>
+                            )
                           )
-                        )
-                      })}
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="deadline" className="text-sm font-semibold text-gray-900">
+                Дедлайн *
+              </Label>
+              <Input
+                id="deadline"
+                type="date"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                required
+                disabled={isSubmitting}
+                className="bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500"
+              />
+            </div>
+
+            {/* File attachments */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold text-gray-900">Прикрепить файлы</Label>
+              <div
+                className="border-2 border-dashed border-gray-200 rounded-lg p-3 cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <div className="flex items-center gap-2 text-gray-500">
+                  <Paperclip className="w-4 h-4" />
+                  <span className="text-sm">
+                    {pendingFiles.length === 0 ? "Нажмите чтобы выбрать файлы" : `Выбрано файлов: ${pendingFiles.length}`}
+                  </span>
+                </div>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || [])
+                  const valid = files.filter((f) => f.size <= 5 * 1024 * 1024)
+                  const oversized = files.filter((f) => f.size > 5 * 1024 * 1024)
+                  if (oversized.length > 0) {
+                    toast({ title: "Файл слишком большой", description: "Макс. размер — 5 МБ", variant: "destructive" })
+                  }
+                  setPendingFiles((prev) => [...prev, ...valid])
+                  if (fileInputRef.current) fileInputRef.current.value = ""
+                }}
+              />
+              {pendingFiles.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  {pendingFiles.map((file, i) => (
+                    <div key={i} className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm">
+                      <FileIcon fileType={file.type} />
+                      <span className="flex-1 text-gray-700 truncate" title={file.name}>{file.name}</span>
+                      <span className="text-gray-400 text-xs">{formatFileSize(file.size)}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setPendingFiles((prev) => prev.filter((_, j) => j !== i)) }}
+                        className="text-gray-400 hover:text-red-500 ml-1"
+                      >×</button>
                     </div>
-                  )}
+                  ))}
                 </div>
               )}
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="deadline" className="text-sm font-semibold text-gray-900">
-              Дедлайн *
-            </Label>
-            <Input
-              id="deadline"
-              type="date"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              required
-              disabled={isSubmitting}
-              className="bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500"
-            />
-          </div>
+          </form>
+        </div>
 
-          {/* File attachments */}
-          <div className="space-y-2">
-            <Label className="text-sm font-semibold text-gray-900">Прикрепить файлы</Label>
-            <div
-              className="border-2 border-dashed border-gray-200 rounded-lg p-3 cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <div className="flex items-center gap-2 text-gray-500">
-                <Paperclip className="w-4 h-4" />
-                <span className="text-sm">
-                  {pendingFiles.length === 0 ? "Нажмите чтобы выбрать файлы" : `Выбрано файлов: ${pendingFiles.length}`}
-                </span>
-              </div>
-            </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar"
-              onChange={(e) => {
-                const files = Array.from(e.target.files || [])
-                const valid = files.filter((f) => f.size <= 5 * 1024 * 1024)
-                const oversized = files.filter((f) => f.size > 5 * 1024 * 1024)
-                if (oversized.length > 0) {
-                  toast({ title: "Файл слишком большой", description: "Макс. размер — 5 МБ", variant: "destructive" })
-                }
-                setPendingFiles((prev) => [...prev, ...valid])
-                if (fileInputRef.current) fileInputRef.current.value = ""
-              }}
-            />
-            {pendingFiles.length > 0 && (
-              <div className="flex flex-col gap-1">
-                {pendingFiles.map((file, i) => (
-                  <div key={i} className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm">
-                    <FileIcon fileType={file.type} />
-                    <span className="flex-1 text-gray-700 truncate" title={file.name}>{file.name}</span>
-                    <span className="text-gray-400 text-xs">{formatFileSize(file.size)}</span>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); setPendingFiles((prev) => prev.filter((_, j) => j !== i)) }}
-                      className="text-gray-400 hover:text-red-500 ml-1"
-                    >×</button>
-                  </div>
-                ))}
-              </div>
+        {/* Sticky footer buttons */}
+        <div className="border-t border-gray-100 px-4 py-3 flex gap-3 flex-shrink-0 bg-white">
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Создание...
+              </>
+            ) : assignToAll ? (
+              "Создать для всех"
+            ) : (
+              "Создать задачу"
             )}
-          </div>
-
-          <div className="flex gap-3 pt-4 border-t border-gray-100">
-            <Button
-              type="submit"
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Создание...
-                </>
-              ) : assignToAll ? (
-                "Создать для всех"
-              ) : (
-                "Создать задачу"
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-              className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
-            >
-              Отмена
-            </Button>
-          </div>
-        </form>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
+          >
+            Отмена
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   )
