@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Search, Plus, Trash2, User, Pencil } from "lucide-react"
+import { Search, Plus, Trash2, User, Pencil, Paperclip, MessageCircle } from "lucide-react"
 import { useTaskStore } from "@/lib/store"
 import CreateTaskModal from "./create-task-modal"
 import EditTaskModal from "./edit-task-modal"
@@ -39,6 +39,7 @@ export default function TaskBoard() {
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false)
   const [isEditTaskOpen, setIsEditTaskOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<ApiTask | null>(null)
+  const [editDefaultTab, setEditDefaultTab] = useState<"edit" | "comments">("comments")
   const { tasks, updateTaskStatus, user, deleteTask, isAdmin, allUsers } = useTaskStore()
   const { toast } = useToast()
 
@@ -231,6 +232,11 @@ export default function TaskBoard() {
                     <Card
                       key={task.id}
                       className="cursor-pointer hover:shadow-md transition-shadow bg-white border-gray-200"
+                      onClick={() => {
+                        setEditingTask(task)
+                        setEditDefaultTab("comments")
+                        setIsEditTaskOpen(true)
+                      }}
                     >
                       <CardContent className="p-4">
                         <div className="space-y-2">
@@ -260,9 +266,25 @@ export default function TaskBoard() {
                               {priorityLabels[task.priority as keyof typeof priorityLabels]}
                             </Badge>
 
-                            <span className="text-xs text-gray-500 font-medium">
-                              {new Date(task.deadline).toLocaleDateString("ru-RU")}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              {/* Attachments indicator */}
+                              {Number(task.attachments_count) > 0 && (
+                                <div className="flex items-center gap-1 text-blue-500" title={`${task.attachments_count} прикреплённых файла(ов)`}>
+                                  <Paperclip className="w-3 h-3" />
+                                  <span className="text-[10px] font-semibold">{task.attachments_count}</span>
+                                </div>
+                              )}
+                              {/* Comments indicator */}
+                              {Number(task.comments_count) > 0 && (
+                                <div className="flex items-center gap-1 text-gray-400" title={`${task.comments_count} комментариев`}>
+                                  <MessageCircle className="w-3 h-3" />
+                                  <span className="text-[10px]">{task.comments_count}</span>
+                                </div>
+                              )}
+                              <span className="text-xs text-gray-500 font-medium">
+                                {new Date(task.deadline).toLocaleDateString("ru-RU")}
+                              </span>
+                            </div>
                           </div>
 
                           <div className="flex justify-between items-center pt-2">
@@ -296,8 +318,9 @@ export default function TaskBoard() {
                                   size="sm"
                                   className="text-gray-600 hover:text-gray-900 hover:bg-gray-50 p-1 h-6 w-6"
                                   onClick={(e) => {
-                                    e.stopPropagation() // Prevent card click
+                                    e.stopPropagation()
                                     setEditingTask(task)
+                                    setEditDefaultTab("edit")
                                     setIsEditTaskOpen(true)
                                   }}
                                 >
@@ -341,7 +364,7 @@ export default function TaskBoard() {
       <EditTaskModal open={isEditTaskOpen} onOpenChange={(open) => {
         setIsEditTaskOpen(open)
         if (!open) setEditingTask(null)
-      }} task={editingTask} />
+      }} task={editingTask} defaultTab={editDefaultTab} />
     </div>
   )
 }

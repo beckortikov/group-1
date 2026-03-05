@@ -8,12 +8,31 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const userId = searchParams.get("userId")
 
+    // Ensure comment_attachments table exists
+    try {
+      await sql`
+        CREATE TABLE IF NOT EXISTS comment_attachments (
+          id SERIAL PRIMARY KEY,
+          comment_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,
+          file_name VARCHAR(255) NOT NULL,
+          file_type VARCHAR(100) NOT NULL,
+          file_size INTEGER NOT NULL,
+          file_data TEXT NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `
+    } catch (_) { /* table may already exist */ }
+
     let result
     if (userId) {
       result = await sql`
         SELECT t.*,
                u1.username as assignee_name,
-               u2.username as creator_name
+               u2.username as creator_name,
+               (SELECT COUNT(*) FROM comments c WHERE c.task_id = t.id) AS comments_count,
+               (SELECT COUNT(*) FROM comments c2
+                INNER JOIN comment_attachments ca ON ca.comment_id = c2.id
+                WHERE c2.task_id = t.id) AS attachments_count
         FROM tasks t
         LEFT JOIN users u1 ON t.assignee_id = u1.id
         LEFT JOIN users u2 ON t.creator_id = u2.id
@@ -24,7 +43,11 @@ export async function GET(request: NextRequest) {
       result = await sql`
         SELECT t.*,
                u1.username as assignee_name,
-               u2.username as creator_name
+               u2.username as creator_name,
+               (SELECT COUNT(*) FROM comments c WHERE c.task_id = t.id) AS comments_count,
+               (SELECT COUNT(*) FROM comments c2
+                INNER JOIN comment_attachments ca ON ca.comment_id = c2.id
+                WHERE c2.task_id = t.id) AS attachments_count
         FROM tasks t
         LEFT JOIN users u1 ON t.assignee_id = u1.id
         LEFT JOIN users u2 ON t.creator_id = u2.id

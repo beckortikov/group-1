@@ -16,6 +16,8 @@ export interface ApiTask {
   updated_at: string
   assignee_name?: string
   creator_name?: string
+  comments_count?: number
+  attachments_count?: number
 }
 
 export interface ApiUser {
@@ -210,6 +212,88 @@ export async function updateUserRole(userId: number, role: string): Promise<ApiU
   if (!response.ok) throw new Error("Failed to update user role")
   const data = await response.json()
   return data.user
+}
+
+// Comments API
+export interface ApiAttachment {
+  id: number
+  comment_id: number
+  file_name: string
+  file_type: string
+  file_size: number
+  file_data?: string
+}
+
+export interface ApiComment {
+  id: number
+  task_id: number
+  user_id: number
+  content: string
+  created_at: string
+  author_name: string
+  attachments: ApiAttachment[]
+}
+
+export async function getComments(taskId: number): Promise<ApiComment[]> {
+  try {
+    const response = await fetch(`${API_BASE}/comments?taskId=${taskId}`)
+    if (!response.ok) return []
+    const data = await response.json()
+    return data.comments || []
+  } catch (error) {
+    console.error("Error fetching comments:", error)
+    return []
+  }
+}
+
+export async function addComment(taskId: number, userId: number, content: string): Promise<ApiComment> {
+  const response = await fetch(`${API_BASE}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ task_id: taskId, user_id: userId, content }),
+  })
+  if (!response.ok) throw new Error("Failed to add comment")
+  const data = await response.json()
+  return data.comment
+}
+
+export async function deleteComment(commentId: number): Promise<void> {
+  const response = await fetch(`${API_BASE}/comments/${commentId}`, {
+    method: "DELETE",
+  })
+  if (!response.ok) throw new Error("Failed to delete comment")
+}
+
+export async function uploadAttachment(commentId: number, file: File): Promise<ApiAttachment> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = async () => {
+      try {
+        const base64 = reader.result as string
+        const response = await fetch(`${API_BASE}/upload`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            comment_id: commentId,
+            file_name: file.name,
+            file_type: file.type,
+            file_size: file.size,
+            file_data: base64,
+          }),
+        })
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}))
+          throw new Error(err.details || err.error || "Upload failed")
+        }
+        const data = await response.json()
+        resolve({ ...data.attachment, file_data: base64 })
+      } catch (error) {
+        reject(error)
+      }
+    }
+    reader.onerror = () => reject(new Error("Failed to read file"))
+    reader.readAsDataURL(file)
+  })
 }
 
 // Seed database
