@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { Monitor, User, Target, TrendingUp, Clock, Search, Filter } from "lucide-react"
+import { Monitor, User, Target, TrendingUp, Clock, Search, Filter, Send, AlertTriangle } from "lucide-react"
 import { useTaskStore } from "@/lib/store"
 import { useState } from "react"
 
@@ -70,6 +70,8 @@ export default function AdminMonitoring() {
   const totalInProgress = tasks.filter((task) => task.status === "in_progress").length
   const totalPlanned = tasks.filter((task) => task.status === "planned").length
   const totalUrgent = tasks.filter((task) => task.priority === "urgent").length
+  const totalWithTelegram = allUsers.filter((u) => u.tg_chat_id).length
+  const totalUsersCount = allUsers.length
 
   const overallProgress = totalTasks > 0 ? (totalCompleted / totalTasks) * 100 : 0
 
@@ -115,6 +117,13 @@ export default function AdminMonitoring() {
               <p className="text-xl font-bold text-red-600">{totalUrgent}</p>
               <p className="text-xs text-gray-600">Срочных</p>
             </div>
+            <div className="text-center p-3 bg-purple-50 rounded-lg col-span-2">
+              <Send className="w-5 h-5 text-purple-600 mx-auto mb-1" />
+              <p className="text-xl font-bold text-purple-600">
+                {totalWithTelegram}/{totalUsersCount}
+              </p>
+              <p className="text-xs text-gray-600">С привязанным Telegram</p>
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -146,9 +155,22 @@ export default function AdminMonitoring() {
                     </div>
                     <div>
                       <h4 className="font-semibold text-gray-900">{stat.user.username}</h4>
-                      <Badge variant={stat.user.role === "admin" ? "default" : "secondary"} className="text-xs">
-                        {stat.user.role === "admin" ? "Админ" : "Участник"}
-                      </Badge>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <Badge variant={stat.user.role === "admin" ? "default" : "secondary"} className="text-[10px] h-4">
+                          {stat.user.role === "admin" ? "Админ" : "Участник"}
+                        </Badge>
+                        {stat.user.tg_chat_id ? (
+                          <Badge className="bg-blue-100 text-blue-600 hover:bg-blue-100 border-0 text-[9px] h-4 flex items-center gap-0.5 px-1.5">
+                            <Send className="w-2 h-2" />
+                            ОК
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-amber-100 text-amber-600 hover:bg-amber-100 border-0 text-[9px] h-4 flex items-center gap-0.5 px-1.5">
+                            <AlertTriangle className="w-2 h-2" />
+                            Без TG
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="text-right">

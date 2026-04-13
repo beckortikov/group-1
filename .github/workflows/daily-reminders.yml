@@ -1,0 +1,21 @@
+name: Daily Task Reminders
+
+on:
+  schedule:
+    # Запуск каждый день в 06:00 UTC (09:00 по Московскому времени)
+    - cron: '0 6 * * *'
+  workflow_dispatch: # Позволяет запускать вручную из интерфейса GitHub
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Reminders API
+        run: |
+          # Используем переменные из GitHub Secrets для безопасности
+          # APP_URL - URL вашего развернутого приложения (например, https://my-app.vercel.app)
+          # CRON_SECRET - секретный токен, который вы установили в .env.local своего приложения
+          
+          curl -X GET "${{ secrets.APP_URL }}/api/cron/reminders?secret=${{ secrets.CRON_SECRET }}" \
+               -H "Content-Type: application/json" \
+               --fail

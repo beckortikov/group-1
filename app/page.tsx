@@ -46,6 +46,17 @@ export default function SprintTracker() {
     initialize()
   }, [initializeFromStorage])
 
+  // Автоматическое обновление tg_chat_id если он изменился или отсутствует
+  useEffect(() => {
+    if (isAuthenticated && user && tgChatId && user.tg_chat_id !== tgChatId) {
+      fetch("/api/users/update-tg", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id, tg_chat_id: tgChatId }),
+      }).catch((err) => console.error("Auto-update TG ID failed:", err))
+    }
+  }, [isAuthenticated, user, tgChatId])
+
   const handleAuth = async (firstName: string, lastName: string) => {
     try {
       await authenticateWithName(firstName, lastName, tgChatId ?? undefined)
